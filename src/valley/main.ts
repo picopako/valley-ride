@@ -263,6 +263,7 @@ async function boot() {
   engine.resetPacing();
   game = new Game({ ride, audio, tod, ui: gameUI, cps, driveTime: params.tod == null, spawn: { x: SPAWN.player[0], z: SPAWN.player[1], yaw: SPAWN.yaw + Math.PI }, fire: valley.firePos });
   engine.pico = installXR(THREE, engine.renderer, engine.scene, camera, {
+    resolution: .50,
     title: '山谷骑行|Valley ride', sides: 6, colors: ['#362622', '#e5b875', '#fff3dc'],
     icon: 'M-38 23 L-18 -12 L-6 1 L10 -30 L38 23 Z M-16 23 L1 10 L-7 7 L6 -2 M2 -14 L11 -9 L19 -14',
     hint: '右捏骑行 · 看向弯道 · 左捏跳跃 · 握把加速|R ride · Look to steer · L jump · Grip to gallop',

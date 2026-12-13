@@ -77,6 +77,12 @@ export const gpuName = cleanGpuName(webglRendererName());
 const forced = params.quality as Preset | null;
 export const preset: Preset = forced && PRESETS.includes(forced) ? forced : params.test ? 'high' : Math.min(PRESETS.indexOf(guess(gpuName)), 2) >= 0 ? PRESETS[Math.min(PRESETS.indexOf(guess(gpuName)), 2)] : 'high';
 export const Q: Knobs = { ...TABLE[preset] };
+// A standalone headset must shade both eyes. Reduce distant foliage and cloud samples first.
+if (/PicoBrowser|Quest|OculusBrowser/i.test(navigator.userAgent) && (!forced || forced === 'low')) {
+  Object.assign(Q, { ...TABLE.low, renderScale: .55, shadowMap: 768, shadowMid: 512,
+    shadowFarMap: 512, shadowFar: 90, density: .20, grassFar: 16, lodScale: .45,
+    oceanSegments: 96, cloudSteps: 4, rainParticles: 1400 });
+}
 if (params.msaa !== undefined) Q.msaa = params.msaa;
 // single knobs can be overridden from the URL for A/B measurements, e.g. ?q.lodScale=0.8&q.cloudSteps=12
 for (const [k, v] of new URLSearchParams(location.search)) {
