@@ -1,3 +1,4 @@
+import { installXR } from './pico.mjs';
 /**
  * Valley Ride: a first-person horse ride through an open mountain valley (NEXT3 / round 13).
  * WebGPU, three r187 TSL. The world systems (terrain, sky, atmosphere, river, vegetation, birds) come from the
@@ -167,10 +168,13 @@ async function boot() {
 
   engine.setupPost();
   const fwd = new THREE.Vector3();
+  let gallop = false;
   let rideOn = false, prevView: 'first' | 'cinematic' = 'cinematic';
   let glareK = 0;
   engine.addUpdater((dt, t) => {
     const intent0 = input.read(dt);
+    const vr = engine.pico;
+    if (vr?.active) Object.assign(intent0, { moveX: vr.drive, moveY: vr.thrust, lookX: 0, lookY: 0, jump: vr.pressed, sprint: vr.grip || (gallop && vr.thrust > 0) });
     const intent = game && rideOn ? game.update(dt, intent0, t) : intent0;
     if (input.hit('KeyT')) pickTime(TOD_PICKS[(TOD_PICKS.indexOf((gameUI.timePick ?? 'sunset') as (typeof TOD_PICKS)[number]) + 1) % TOD_PICKS.length]);
     if (input.hit('KeyC') && ride.view !== 'photo') ride.setView(ride.view === 'first' ? 'cinematic' : 'first');
@@ -258,6 +262,13 @@ async function boot() {
   await loading.done();
   engine.resetPacing();
   game = new Game({ ride, audio, tod, ui: gameUI, cps, driveTime: params.tod == null, spawn: { x: SPAWN.player[0], z: SPAWN.player[1], yaw: SPAWN.yaw + Math.PI }, fire: valley.firePos });
+  engine.pico = installXR(THREE, engine.renderer, engine.scene, camera, {
+    title: '山谷骑行|Valley ride', sides: 6, colors: ['#362622', '#e5b875', '#fff3dc'],
+    icon: 'M-38 23 L-18 -12 L-6 1 L10 -30 L38 23 Z M-16 23 L1 10 L-7 7 L6 -2 M2 -14 L11 -9 L19 -14',
+    hint: '右捏骑行 · 看向弯道 · 左捏跳跃 · 握把加速|R ride · Look to steer · L jump · Grip to gallop',
+    enter: () => { ride.setView('first'); audio.start(); },
+    actions: [['快慢切换|Pace', () => { gallop = !gallop; }], ['切换视角|View', () => ride.setView(ride.view === 'first' ? 'cinematic' : 'first')], ['重新骑行|Restart', () => game?.rideAgain()]],
+  });
   // (an hour from the URL shows pressed only if it is one of the four)
   if (params.tod != null) gameUI.timePick = TOD_PICKS.find((n) => Math.abs(TOD_PRESETS[n] - params.tod!) < 0.05) ?? null;
   const w = window as unknown as Record<string, unknown>;

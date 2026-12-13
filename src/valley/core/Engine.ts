@@ -39,6 +39,7 @@ interface GpuPool { timestamps: Map<string, number>; frames?: number[] }
 }
 
 export class Engine {
+  pico?: import('../pico.mjs').XRControls;
   readonly renderer: THREE.WebGPURenderer;
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.PerspectiveCamera(55, 16 / 9, 0.1, 30000);
@@ -378,7 +379,7 @@ export class Engine {
       // slot (counting the ticks after it would wait out the whole count again: 25 ms instead of 15)
       const now = time ?? t0;
       this.trackRefresh(now);
-      if (this.divisor > 1 && now - last < (this.divisor - 0.5) * (1000 / this.refreshHz)) return;
+      if (!this.pico?.active && this.divisor > 1 && now - last < (this.divisor - 0.5) * (1000 / this.refreshHz)) return;
       if (this.hold || this.manual) {
         last = now;
         return;
@@ -388,8 +389,11 @@ export class Engine {
       const dt = Math.min(interval / 1000, 1 / 15);
       this.time = this.frozenTime ?? this.time + dt;
       this.renderer.info.reset();
+      const vr = this.pico;
+      if (vr?.active && !vr.begin(now)) return;
       for (const u of this.updaters) u(dt, this.time);
-      this.pipeline.render();
+      if (vr?.active) vr.draw();
+      else this.pipeline.render();
       this.lastDraws = this.renderer.info.render.drawCalls;
       this.lastTris = this.renderer.info.render.triangles;
       this.skippedDraws = this.skipping;
@@ -398,7 +402,7 @@ export class Engine {
       const cpu = performance.now() - t0;
       this.push(this.wall, interval);
       this.push(this.cpu, cpu);
-      if (this.capMode === 'auto' && this.divisor > 0) this.pace(interval, cpu, now);
+      if (!vr?.active && this.capMode === 'auto' && this.divisor > 0) this.pace(interval, cpu, now);
       if (params.gpuTiming) this.resolveGpu();
     });
   }

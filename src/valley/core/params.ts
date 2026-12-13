@@ -56,7 +56,7 @@ export const params = {
   quality: str('quality'),
   fps: str('fps') ?? 'auto',
   cam: str('cam'),
-  webgl: flag('webgl'),
+  webgl: flag('webgl') || ('xr' in navigator && /pico|quest|android/i.test(navigator.userAgent)),
   test: flag('test') || capture,
   noPost: flag('nopost'),
   noAO: flag('noao'),
